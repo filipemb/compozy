@@ -92,9 +92,16 @@ jobs:
         if: matrix.group == 'other'
         run: bun run turbo run build --filter=./web
 
+      - name: Start the user service manager for daemon integration
+        if: matrix.group == 'daemon'
+        run: |
+          sudo loginctl enable-linger "$(id -un)"
+          sudo systemctl start "user@$(id -u).service"
+
       - name: Run full integration suite
         env:
           COMPOZY_CLOUD_TEST_POSTGRES: postgresql://cloud_test@127.0.0.1:5432/cloud_test?sslmode=disable
+          COMPOZY_TEST_USER_SERVICE: ${{ matrix.group == 'daemon' && '1' || '0' }}
           CI: "true"
           CGO_ENABLED: 0
           GOTMPDIR: ${{ runner.temp }}/go-tmp
